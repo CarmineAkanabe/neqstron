@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 
 from neqstron.core.models import CheckResult, Status
-from neqstron.diagnostics import system_info
+from neqstron.diagnostics import health, system_info
 from neqstron.networking import checks as network_checks
 
 TAGS = {
@@ -40,11 +40,21 @@ def _print_system_details(d: dict) -> None:
             f"({disk['used_percent']}% used)"
         )
 
+def _print_process_details(d: dict) -> None:
+    for title, key in (("Top memory", "top_memory"), ("Top CPU", "top_cpu")):
+        print(f"  {title}:")
+        for p in d[key]:
+            print(
+                f"    {p['name']:<28} pid {p['pid']:<7} "
+                f"{p['memory_mb']:>6} MB  {p['cpu_percent']:>5}% CPU"
+            )
 
 def _print_result(result: CheckResult) -> None:
     print(f"{TAGS[result.status]} {result.name}: {result.summary}")
-    if "disks" in result.data:
+    if "hostname" in result.data:
         _print_system_details(result.data)
+    if "top_memory" in result.data:
+        _print_process_details(result.data)
     if result.suggestion:
         print(f"       -> {result.suggestion}")
 
@@ -55,6 +65,8 @@ def _collect(only: str | None) -> list[CheckResult]:
         results.append(system_info.collect())
     if only in (None, "network"):
         results.extend(network_checks.run_all())
+    if only in (None, "health"):
+        results.extend(health.run_all())
     return results
 
 
@@ -64,7 +76,9 @@ def main(argv: list[str] | None = None) -> int:
         description="Read-only system diagnostics utility.",
     )
     parser.add_argument("--json", action="store_true", help="output raw JSON instead of text")
-    parser.add_argument("--only", choices=["system", "network"], help="run only one group of checks")
+    parser.add_argument(
+        "--only", choices=["system", "network", "health"], help="run only one group of checks"
+    )
     args = parser.parse_args(argv)
 
     results = _collect(args.only)

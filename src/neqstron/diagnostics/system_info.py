@@ -14,7 +14,7 @@ def _gb(n_bytes: int) -> float:
     return round(n_bytes / BYTES_PER_GB, 2)
 
 
-def _collect_disks() -> list[dict]:
+def collect_disks() -> list[dict]:
     disks = []
     for part in psutil.disk_partitions(all=False):
         try:
@@ -53,7 +53,7 @@ def collect() -> CheckResult:
         "ram_used_percent": memory.percent,
         "boot_time": boot.isoformat(timespec="seconds"),
         "uptime_seconds": uptime_seconds,
-        "disks": _collect_disks(),
+        "disks": collect_disks(),
     }
 
     summary = (

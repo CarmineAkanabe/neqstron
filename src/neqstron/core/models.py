@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from collections.abc import Iterable
+
 
 class Status(str, Enum):
     INFO = "info"          # purely informational (e.g. system specs)
@@ -20,3 +22,15 @@ class CheckResult:
     summary: str
     data: dict[str, Any] = field(default_factory=dict)
     suggestion: str | None = None
+
+_SEVERITY = {
+    Status.INFO: 0,
+    Status.OK: 1,
+    Status.WARNING: 2,
+    Status.ERROR: 3,
+    Status.CRITICAL: 4,
+}
+
+
+def worst_status(statuses: Iterable[Status]) -> Status:
+    return max(statuses, key=_SEVERITY.__getitem__, default=Status.OK)
