@@ -45,6 +45,8 @@ Every check returns a status (`INFO`, `OK`, `WARNING`, `CRITICAL`, `ERROR`), a o
 [ OK ] Internet connectivity (by IP): Reached 2/2 targets
 [ OK ] DNS resolution: Resolved 2/2 names (slowest 41 ms)
 ```
+![Neqstron HTML report](screenshots/report_1.png)
+![Neqstron HTML report](screenshots/report_1.1.png)
 
 ## Getting started
 
@@ -113,8 +115,8 @@ neqstron/
 - [x] System information
 - [x] Network diagnostics (interfaces, gateway, internet, DNS)
 - [x] Command-line interface with JSON output
-- [ ] System health checks: disk space, RAM and CPU pressure, top resource-heavy processes
-- [ ] Service and event-log inspection
+- [x] System health checks: disk space, RAM and CPU pressure, top resource-heavy processes
+- [x] Service and event-log inspection
 - [ ] Report generation (text, HTML, CSV)
 - [ ] Diagnostic history and trends (local SQLite)
 - [ ] Desktop interface (tkinter)

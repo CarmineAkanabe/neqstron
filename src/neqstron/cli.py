@@ -2,19 +2,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+
+from pathlib import Path
 from dataclasses import asdict
 
+from neqstron.reporting.report import TAGS, detect_format, save_report
 from neqstron.core.models import CheckResult, Status
 from neqstron.diagnostics import health, system_info
 from neqstron.networking import checks as network_checks
-
-TAGS = {
-    Status.INFO: "[INFO]",
-    Status.OK: "[ OK ]",
-    Status.WARNING: "[WARN]",
-    Status.CRITICAL: "[FAIL]",
-    Status.ERROR: "[ERR ]",
-}
 
 
 def _format_uptime(seconds: int) -> str:
@@ -79,7 +75,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--only", choices=["system", "network", "health"], help="run only one group of checks"
     )
+    parser.add_argument(
+        "--report", metavar="PATH", help="also save a report; format follows the extension (.txt or .html)"
+    )
     args = parser.parse_args(argv)
+
+    report_path = Path(args.report) if args.report else None
+    if report_path:
+        try:
+            detect_format(report_path)  # fail fast, before the slow checks run
+        except ValueError as exc:
+            parser.error(str(exc))
 
     results = _collect(args.only)
 
@@ -88,6 +94,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for result in results:
             _print_result(result)
+
+    if report_path:
+        saved = save_report(results, report_path)
+        print(f"Report saved to {saved.resolve()}", file=sys.stderr)  # stderr keeps --json output clean
 
     failed = any(r.status in (Status.CRITICAL, Status.ERROR) for r in results)
     return 1 if failed else 0
