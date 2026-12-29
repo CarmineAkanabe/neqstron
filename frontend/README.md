@@ -1,5 +1,14 @@
-# Vue 3 + TypeScript + Vite
+# Neqstron frontend
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Vue and TypeScript desktop interface for Neqstron. During development, run the API from the repository root and Vite from this folder:
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+```bash
+# Terminal 1, repository root
+python -m neqstron --api
+
+# Terminal 2, frontend/
+npm ci
+npm run dev
+```
+
+Run `npm test` for frontend unit tests and `npm run build` to create the production bundle at `dist/`. The release workflow packages that bundle with the Windows executable.

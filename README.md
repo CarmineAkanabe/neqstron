@@ -9,7 +9,7 @@
 
 ## Download
 
-Grab `neqstron.exe` from the [latest release](https://github.com/CarmineAkanabe/neqstron/releases/latest). No Python needed. Double-click it for a guided run that opens an HTML report in your browser, or run it from a terminal for the options below. Windows SmartScreen may warn because the file isn't code-signed; each release includes a SHA-256 checksum.
+Grab `neqstron.exe` from the [latest release](https://github.com/CarmineAkanabe/neqstron/releases/latest). No Python needed. Double-click it to open the desktop dashboard, or run it from a terminal for the command-line options below. Windows SmartScreen may warn because the file isn't code-signed; each release includes a SHA-256 checksum.
 
 ## Overview
 
@@ -61,6 +61,8 @@ Save the results as a plain-text report for a support ticket, a self-contained H
 ### Desktop interface
 
 The Windows executable opens a native dashboard when double-clicked. It provides focused or full diagnostic runs, an expandable view of check results, local run history, metric trends, and light and dark themes. History remains in the local Neqstron database; there is no account or cloud sync.
+
+![Neqstron User Interface](screenshots/ui.png)
 
 ## Example output
 
@@ -121,7 +123,7 @@ python -m neqstron --check-updates  # check GitHub for a newer release
 python -m neqstron --download-update "$HOME/Downloads/neqstron.exe"  # download and verify; does not install
 python -m neqstron --api           # serve the local API and a built frontend until Ctrl+C
 ```
-History is stored in %LOCALAPPDATA%\Neqstron\history.db and keeps the newest 1000 runs. The double-click guided mode saves each run automatically; on the command line it only saves with --save.
+History is stored in %LOCALAPPDATA%\Neqstron\history.db and keeps the newest 1000 runs. The desktop interface saves each run automatically; on the command line it only saves with --save.
 The update check is explicit and requires an internet connection. Downloads are saved only to the path you provide and verified against the release's SHA-256 checksum; Neqstron never replaces the running executable.
 The API listens on a loopback address only. `--api-port` changes its port (default `8765`). `POST /api/runs` runs diagnostics and saves the results to local history; `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/metrics`, and `GET /api/metrics/{key}` read them. When a frontend build is present, the API also serves it for production use.
 
@@ -132,7 +134,7 @@ The standalone executable takes the same CLI options (`neqstron.exe --only netwo
 ## Design notes
 
 - **Read-only by design.** A diagnostic tool should never be the thing that breaks the machine.
-- **The core never imports a UI.** Every check returns a plain `CheckResult`. The CLI, the reports and any future interface all consume the same data.
+- **The core never imports a UI.** Every check returns a plain `CheckResult`. The CLI, reports, and desktop interface all consume the same data.
 - **OS-specific code is isolated** in `platforms/`, so the rest of the app doesn't care whether it runs on Windows or Linux.
 - **Parsing is separated from running commands**, so the logic can be unit-tested with sample output instead of a real network or a real event log. Parsing relies on numeric fields, XML structure and return codes, not on translated text, so it is not tied to the system language.
 - **Judgement is separated from data collection.** Thresholds and status rules are pure functions tested with fake values.
