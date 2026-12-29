@@ -1,11 +1,11 @@
 # Neqstron
+
 ![CI](https://github.com/CarmineAkanabe/neqstron/actions/workflows/ci.yml/badge.svg)
-
-**Read-only system and network diagnostics for IT support, written in Python.**
-
+![Release](https://img.shields.io/github/v/release/CarmineAkanabe/neqstron)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
-![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
+
+**Read-only system and network diagnostics for IT support, written in Python.**
 
 ## Download
 
@@ -17,7 +17,7 @@ Neqstron is a small diagnostic tool of the kind an IT support technician reaches
 
 It is **strictly read-only**. It never deletes files, kills processes or changes configuration. It only observes and reports.
 
-> **Status:** early development. The core engine, system information and network diagnostics work today. Health checks, report generation and a desktop (tkinter) interface are in progress; see the [roadmap](#roadmap).
+> **Status:** v0.1.0 is released as a command-line tool and a standalone Windows executable. A web-based interface with charts and diagnostic history is planned; see the [roadmap](#roadmap).
 
 ## What it does today
 
@@ -36,7 +36,27 @@ The network checks run **bottom-up**, the same way a technician would troublesho
 | 3 | Internet (by IP) | Can it open TCP connections to public addresses without using DNS? | The problem is upstream: router WAN side or ISP |
 | 4 | DNS resolution | Can it resolve hostnames, with a timeout? | If step 3 passed, DNS is the culprit |
 
+### System health
+
+| Check | Warning | Critical |
+| ----- | ------- | -------- |
+| Disk space (per disk) | 80% used | 90% used |
+| Memory | 80% used | 90% used |
+| CPU load (1-second sample) | 85% | 95% |
+| Uptime | more than 30 days | - |
+
+It also lists the top processes by memory and by CPU, excluding Neqstron itself.
+
+### Windows services and event log (Windows only)
+
+- **Essential services:** checks a curated list (DHCP Client, DNS Client, Event Log, Firewall, Workstation, RPC, WMI, Print Spooler, Windows Update, BITS) with per-service rules. On-demand services such as Windows Update are only flagged when disabled, because they are normally idle.
+- **Event log:** reads Critical and Error events from the System and Application logs for the last 24 hours, groups them, ignores known harmless noise, and explains well-known events in plain language. Disk and file-system corruption events are escalated to `CRITICAL`.
+
 Every check returns a status (`INFO`, `OK`, `WARNING`, `CRITICAL`, `ERROR`), a one-line summary, structured data, and, when something is wrong, a plain-language suggestion.
+
+### Reports
+
+Save the results as a plain-text report for a support ticket, a self-contained HTML report, or a CSV file (one row per check, with timestamp and machine name). The format follows the file extension. All values that come from the inspected machine are escaped, so a hostile process name cannot inject markup or spreadsheet formulas into a report.
 
 ## Example output
 
@@ -46,10 +66,16 @@ Every check returns a status (`INFO`, `OK`, `WARNING`, `CRITICAL`, `ERROR`), a o
   OS:       Windows 11 (version 10.0.26100)
   ...
 [ OK ] Network interfaces: 1 active: Wi-Fi
-[ OK ] Default gateway: Gateway 192.168.1.1 replies to ping
+[ OK ] Default gateway: Gateway 172.16.120.108 replies to ping
 [ OK ] Internet connectivity (by IP): Reached 2/2 targets
-[ OK ] DNS resolution: Resolved 2/2 names (slowest 41 ms)
+[ OK ] DNS resolution: Resolved 2/2 names (slowest 38 ms)
+[ OK ] Disk space: 2 disk(s) healthy; fullest is C:\ at 42.2% used
+[ OK ] Memory: 54.0% of 13.9 GB in use (6.4 GB available)
+[ OK ] CPU load: 2.3% average over 1s
+[ OK ] Essential services: 10 essential services in the expected state
+[ OK ] Event log (errors): 7 errors in the last 24h; top item: ...
 ```
+
 ![Neqstron HTML report](screenshots/report.png)
 
 ## Getting started
@@ -73,37 +99,46 @@ pip install -e .
 
 ```bash
 python -m neqstron                  # run all checks
-python -m neqstron --only network   # network checks only
 python -m neqstron --only system    # system information only
+python -m neqstron --only network   # network checks only
+python -m neqstron --only health    # disk, memory, CPU, uptime, top processes
+python -m neqstron --only services  # essential Windows services (Windows only)
+python -m neqstron --only events    # recent errors in the Windows event log (Windows only)
 python -m neqstron --json           # machine-readable output
-python -m neqstron --only events    # system events only (windows)
-python -m neqstron --only services  # running system services only (windows)
-python -m neqstron --report reports/file-name.html    # generate a report file either html, txt, or csv
-python -m neqstron --only health --report reports/file-name.txt   # generate a report file for a particular diagnostic type
+
+# save a report; the format follows the extension: .html, .txt or .csv
+python -m neqstron --report reports/file-name.html
+python -m neqstron --only health --report reports/file-name.txt
 ```
+
+The standalone executable takes the same options (`neqstron.exe --only network`). Started **without** arguments, for example by double-clicking it, it runs every check, saves an HTML report to `Neqstron reports` in your home folder, and opens it in your browser.
 
 **Exit codes:** `0` if nothing is critical, `1` if any check is `CRITICAL` or `ERROR`, so it can be used in scripts.
 
 ## Design notes
 
 - **Read-only by design.** A diagnostic tool should never be the thing that breaks the machine.
-- **The core never imports the UI.** Every check returns a plain `CheckResult`. The CLI, the planned GUI and the planned reports all consume the same data.
+- **The core never imports a UI.** Every check returns a plain `CheckResult`. The CLI, the reports and any future interface all consume the same data.
 - **OS-specific code is isolated** in `platforms/`, so the rest of the app doesn't care whether it runs on Windows or Linux.
-- **Parsing is separated from running commands**, so the logic can be unit-tested with sample output instead of a real network. Parsing relies on numeric fields and return codes, not on translated text, so it is not tied to the system language.
-- **Tests don't depend on your network.** Network checks are tested with mocked sockets and gateways.
+- **Parsing is separated from running commands**, so the logic can be unit-tested with sample output instead of a real network or a real event log. Parsing relies on numeric fields, XML structure and return codes, not on translated text, so it is not tied to the system language.
+- **Judgement is separated from data collection.** Thresholds and status rules are pure functions tested with fake values.
+- **Tests don't depend on your machine or network.** Network, service and event-log checks are tested with mocked sockets, gateways and event data.
+- **Automated pipeline.** GitHub Actions runs the tests on Windows and Linux for every push, and builds and publishes the executable when a version tag is pushed.
 
 ## Project structure
 
 ```text
 neqstron/
+├── .github/workflows/  # CI (tests on Windows and Linux) and release (builds the .exe)
 ├── src/neqstron/
-│   ├── core/          # CheckResult model, subprocess helper
-│   ├── diagnostics/   # system information (health checks planned)
-│   ├── networking/    # layered network checks
-│   ├── platforms/     # OS-specific code: gateway lookup, ping
-│   ├── reporting/     # report generation (planned)
-│   ├── ui/            # tkinter interface (planned)
-│   └── cli.py         # command-line entry point
+│   ├── core/           # CheckResult model, subprocess helper
+│   ├── diagnostics/    # system info, health, services, event log
+│   ├── networking/     # layered network checks
+│   ├── platforms/      # OS-specific code: gateway, ping, services, event log
+│   ├── reporting/      # text, HTML and CSV reports
+│   ├── runner.py       # check groups shared by the interfaces
+│   └── cli.py          # command-line entry point and guided mode
+├── tools/              # PyInstaller entry point
 ├── tests/
 ├── docs/
 └── screenshots/
@@ -113,8 +148,8 @@ neqstron/
 
 | Platform | Status |
 | -------- | ------ |
-| Windows 10/11 | Primary target, developed and tested here |
-| Linux | Gateway and ping support implemented and unit-tested; not yet validated on a real machine |
+| Windows 10/11 | Primary target: developed and tested here, released as a standalone `.exe` |
+| Linux | System, network and health checks and all report formats are unit-tested in CI on Ubuntu; services and event-log checks are Windows-only |
 | macOS | Not supported yet |
 
 ## Roadmap
@@ -124,11 +159,12 @@ neqstron/
 - [x] Network diagnostics (interfaces, gateway, internet, DNS)
 - [x] Command-line interface with JSON output
 - [x] System health checks: disk space, RAM and CPU pressure, top resource-heavy processes
-- [x] Service and event-log inspection
+- [x] Service and event-log inspection (Windows)
 - [x] Report generation (text, HTML, CSV)
-- [x] Diagnostic history and trends (local SQLite)
-- [ ] Desktop interface (tkinter)
-- [x] Windows executable release (PyInstaller)
+- [x] Continuous integration (tests on Windows and Linux)
+- [x] Windows executable release (v0.1.0)
+- [ ] Diagnostic history and trends (local SQLite)
+- [ ] Web interface with charts and a light/dark theme
 
 ## Development
 
@@ -138,10 +174,17 @@ pip install -e .
 pytest -v
 ```
 
+To build the executable locally:
+
+```bash
+pip install -r requirements-build.txt
+pyinstaller --onefile --name neqstron --paths src tools/launcher.py
+```
+
 ## License
 
 Released under the [MIT License](LICENSE).
 
 ## Author
 
-Ade Serge ([@CarmineAkanabe](https://github.com/CarmineAkanabe))
+Serge Manju ([@CarmineAkanabe](https://github.com/CarmineAkanabe))
