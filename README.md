@@ -71,6 +71,10 @@ python -m neqstron                  # run all checks
 python -m neqstron --only network   # network checks only
 python -m neqstron --only system    # system information only
 python -m neqstron --json           # machine-readable output
+python -m neqstron --only events    # system events only (windows)
+python -m neqstron --only services  # running system services only (windows)
+python -m neqstron --report reports/file-name.html    # generate a report file either html, txt, or csv
+python -m neqstron --only health --report reports/file-name.txt   # generate a report file for a particular diagnostic type
 ```
 
 **Exit codes:** `0` if nothing is critical, `1` if any check is `CRITICAL` or `ERROR`, so it can be used in scripts.
@@ -116,7 +120,7 @@ neqstron/
 - [x] Command-line interface with JSON output
 - [x] System health checks: disk space, RAM and CPU pressure, top resource-heavy processes
 - [x] Service and event-log inspection
-- [ ] Report generation (text, HTML, CSV)
+- [x] Report generation (text, HTML, CSV)
 - [ ] Diagnostic history and trends (local SQLite)
 - [ ] Desktop interface (tkinter)
 - [ ] Windows executable release (PyInstaller)

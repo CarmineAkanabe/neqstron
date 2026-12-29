@@ -9,7 +9,7 @@ from dataclasses import asdict
 
 from neqstron.reporting.report import TAGS, detect_format, save_report
 from neqstron.core.models import CheckResult, Status
-from neqstron.diagnostics import health, system_info
+from neqstron import runner
 from neqstron.networking import checks as network_checks
 
 
@@ -45,25 +45,33 @@ def _print_process_details(d: dict) -> None:
                 f"{p['memory_mb']:>6} MB  {p['cpu_percent']:>5}% CPU"
             )
 
+def _print_service_details(d: dict) -> None:
+    for s in d["services"]:
+        print(f"    {s['label']:<36} {s['state']:<10} start: {s['start_type']:<10} {s['status'].upper()}")
+
+
+def _print_event_details(d: dict) -> None:
+    capped = "+" if d["capped"] else ""
+    print(f"  Errors and critical events in the last {d['window_hours']}h: {d['total']}{capped}")
+    for e in d["top_events"]:
+        print(f"    x{e['count']:<4} {e['provider']} (ID {e['event_id']}) in {e['log']}")
+        if e["hint"]:
+            print(f"          {e['hint']}")
+
 def _print_result(result: CheckResult) -> None:
     print(f"{TAGS[result.status]} {result.name}: {result.summary}")
     if "hostname" in result.data:
         _print_system_details(result.data)
     if "top_memory" in result.data:
         _print_process_details(result.data)
+    if "services" in result.data:
+        _print_service_details(result.data)
+    if "top_events" in result.data:
+        _print_event_details(result.data)
     if result.suggestion:
         print(f"       -> {result.suggestion}")
 
 
-def _collect(only: str | None) -> list[CheckResult]:
-    results: list[CheckResult] = []
-    if only in (None, "system"):
-        results.append(system_info.collect())
-    if only in (None, "network"):
-        results.extend(network_checks.run_all())
-    if only in (None, "health"):
-        results.extend(health.run_all())
-    return results
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -73,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="output raw JSON instead of text")
     parser.add_argument(
-        "--only", choices=["system", "network", "health"], help="run only one group of checks"
+        "--only", choices=list(runner.GROUPS), help="run only one group of checks"
     )
     parser.add_argument(
         "--report", metavar="PATH", help="also save a report; format follows the extension (.txt, .html or .csv)"
@@ -87,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             parser.error(str(exc))
 
-    results = _collect(args.only)
+    results = runner.collect(args.only)
 
     if args.json:
         print(json.dumps([asdict(r) for r in results], indent=2, default=str))

@@ -86,6 +86,18 @@ def _detail_lines(results: list[CheckResult]) -> list[str]:
                     for p in d[key]
                 ]
                 lines.append("")
+        if "services" in d:
+            lines.append("Essential services")
+            lines += [f"  {s['label']:<36} {s['state']:<10} start: {s['start_type']}" for s in d["services"]]
+            lines.append("")
+        if "top_events" in d:
+            lines.append(f"Most notable errors (last {d['window_hours']}h)")
+            lines += [
+                f"  x{e['count']:<4} {e['provider']} (ID {e['event_id']}, {e['log']})"
+                + (f" - {e['hint']}" if e["hint"] else "")
+                for e in d["top_events"]
+            ]
+            lines.append("")
     return lines
 
 
