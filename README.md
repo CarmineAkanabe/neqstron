@@ -1,4 +1,5 @@
 # Neqstron
+![CI](https://github.com/CarmineAkanabe/neqstron/actions/workflows/ci.yml/badge.svg)
 
 **Read-only system and network diagnostics for IT support, written in Python.**
 
