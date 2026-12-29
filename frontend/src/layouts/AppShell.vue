@@ -30,10 +30,7 @@ onMounted(() => diagnostics.checkConnection())
     <aside class="sidebar" :class="{ 'sidebar--open': ui.mobileNavigationOpen }">
       <RouterLink class="brand" to="/" aria-label="Neqstron overview" @click="ui.closeMobileNavigation()">
         <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 34 34" fill="none">
-            <path d="M7 25V9l9.8 12V9M20.5 25V9L27 17" />
-            <circle cx="27" cy="24" r="2" />
-          </svg>
+          <img src="/neqstron-mark.svg" alt="" />
         </span>
         <span class="brand__wordmark">
           <strong>NEQSTRON</strong>

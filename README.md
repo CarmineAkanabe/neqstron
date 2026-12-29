@@ -5,6 +5,8 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
+<img src="frontend/public/neqstron-mark.svg" width="64" height="64" alt="Neqstron lynx logo">
+
 **Read-only system and network diagnostics for IT support, written in Python.**
 
 ## Download
