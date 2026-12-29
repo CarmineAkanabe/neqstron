@@ -7,6 +7,10 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
+## Download
+
+Grab `neqstron.exe` from the [latest release](https://github.com/CarmineAkanabe/neqstron/releases/latest). No Python needed. Double-click it for a guided run that opens an HTML report in your browser, or run it from a terminal for the options below. Windows SmartScreen may warn because the file isn't code-signed; each release includes a SHA-256 checksum.
+
 ## Overview
 
 Neqstron is a small diagnostic tool of the kind an IT support technician reaches for when someone says "my computer is slow" or "the internet doesn't work". It collects information about a machine, runs a series of checks, and reports what it found along with a suggested next step.
@@ -122,9 +126,9 @@ neqstron/
 - [x] System health checks: disk space, RAM and CPU pressure, top resource-heavy processes
 - [x] Service and event-log inspection
 - [x] Report generation (text, HTML, CSV)
-- [ ] Diagnostic history and trends (local SQLite)
+- [x] Diagnostic history and trends (local SQLite)
 - [ ] Desktop interface (tkinter)
-- [ ] Windows executable release (PyInstaller)
+- [x] Windows executable release (PyInstaller)
 
 ## Development
 
