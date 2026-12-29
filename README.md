@@ -113,8 +113,11 @@ python -m neqstron --only health --report reports/file-name.txt
 python -m neqstron --save           # run all checks and save the run to local history
 python -m neqstron --history        # list recent saved runs
 python -m neqstron --trend memory.used_percent   # one metric over time (try: cpu.percent, disk.C:.used_percent)
+python -m neqstron --check-updates  # check GitHub for a newer release
+python -m neqstron --download-update "$HOME/Downloads/neqstron.exe"  # download and verify; does not install
 ```
 History is stored in %LOCALAPPDATA%\Neqstron\history.db and keeps the newest 1000 runs. The double-click guided mode saves each run automatically; on the command line it only saves with --save.
+The update check is explicit and requires an internet connection. Downloads are saved only to the path you provide and verified against the release's SHA-256 checksum; Neqstron never replaces the running executable.
 
 The standalone executable takes the same options (`neqstron.exe --only network`). Started **without** arguments, for example by double-clicking it, it runs every check, saves an HTML report to `Neqstron reports` in your home folder, and opens it in your browser.
 
@@ -183,7 +186,7 @@ To build the executable locally:
 
 ```bash
 pip install -r requirements-build.txt
-pyinstaller --onefile --name neqstron --paths src tools/launcher.py
+pyinstaller --onefile --name neqstron --paths src --copy-metadata neqstron tools/launcher.py
 ```
 
 ## License

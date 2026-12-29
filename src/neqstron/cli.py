@@ -13,12 +13,12 @@ from contextlib import closing
 
 from neqstron.reporting.report import TAGS, detect_format, save_report
 from neqstron.core.models import CheckResult, Status
-from neqstron import runner
 from neqstron.networking import checks as network_checks
-from neqstron import history, runner
+from neqstron import history, runner, updates
 
 
 _HISTORY_ERRORS = (OSError, sqlite3.Error, history.HistoryError)
+_UPDATE_ERRORS = (OSError, updates.UpdateError)
 
 def _format_uptime(seconds: int) -> str:
     days, rem = divmod(seconds, 86400)
@@ -158,11 +158,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--save", action="store_true", help="save this run to the local history database")
     parser.add_argument("--history", action="store_true", help="list recent saved runs and exit")
     parser.add_argument("--trend", metavar="METRIC", help="show one saved metric over time and exit")
+    update_actions = parser.add_mutually_exclusive_group()
+    update_actions.add_argument(
+        "--check-updates", action="store_true", help="check GitHub for a newer Neqstron release and exit"
+    )
+    update_actions.add_argument(
+        "--download-update", metavar="PATH", help="download and verify the latest release to PATH, without installing it"
+    )
 
 
     args = parser.parse_args(argv)
     if args.history or args.trend:
         return _show_history(args.trend)
+    if args.check_updates or args.download_update:
+        try:
+            info = updates.check_for_updates()
+            print(f"Current version: {info.current_version}")
+            print(f"Latest version:  {info.latest_version}")
+            if not info.update_available:
+                print("Neqstron is up to date.")
+                return 0
+            print(f"Update available: {info.release_url}")
+            if args.download_update:
+                downloaded = updates.download_update(info, args.download_update)
+                print(f"Verified download saved to {downloaded}")
+            return 0
+        except _UPDATE_ERRORS as exc:
+            print(f"Could not check for or download an update: {exc}", file=sys.stderr)
+            return 1
 
     report_path = Path(args.report) if args.report else None
     if report_path:

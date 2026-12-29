@@ -29,7 +29,7 @@ jobs:
         run: pytest -v
 
       - name: Build executable
-        run: pyinstaller --onefile --name neqstron --paths src tools/launcher.py
+        run: pyinstaller --onefile --name neqstron --paths src --copy-metadata neqstron tools/launcher.py
 
       - name: Smoke test the executable
         run: ./dist/neqstron.exe --only system
