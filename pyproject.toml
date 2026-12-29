@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Read-only desktop system diagnostics utility"
 requires-python = ">=3.10"
 dependencies = ["psutil"]
+[project.scripts]
+neqstron = "neqstron.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

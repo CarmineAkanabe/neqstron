@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import os
+from datetime import datetime
 
 from pathlib import Path
 from dataclasses import asdict
@@ -71,10 +73,40 @@ def _print_result(result: CheckResult) -> None:
     if result.suggestion:
         print(f"       -> {result.suggestion}")
 
+def _is_guided_launch(argv: list[str] | None) -> bool:
+    """True when the packaged .exe is started with no arguments, e.g. by double-clicking it."""
+    args = sys.argv[1:] if argv is None else argv
+    return bool(getattr(sys, "frozen", False)) and not args
 
+
+def _open_file(path: Path) -> None:
+    try:
+        os.startfile(path)  # Windows only: opens with the default app (the browser, for .html)
+    except (AttributeError, OSError):
+        pass
+
+
+def _guided_run() -> int:
+    print("Neqstron - running all checks, this takes about 10 seconds...\n")
+    results = runner.collect()
+    for result in results:
+        _print_result(result)
+
+    folder = Path.home() / "Neqstron reports"
+    saved = save_report(results, folder / f"neqstron-{datetime.now():%Y%m%d-%H%M%S}.html")
+    print(f"\nReport saved to {saved}")
+    _open_file(saved)
+
+    try:
+        input("\nPress Enter to close...")
+    except EOFError:  # no console attached
+        pass
+    return 1 if any(r.status in (Status.CRITICAL, Status.ERROR) for r in results) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
+    if _is_guided_launch(argv):
+        return _guided_run()
     parser = argparse.ArgumentParser(
         prog="neqstron",
         description="Read-only system diagnostics utility.",
