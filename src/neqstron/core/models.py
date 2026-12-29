@@ -34,3 +34,7 @@ _SEVERITY = {
 
 def worst_status(statuses: Iterable[Status]) -> Status:
     return max(statuses, key=_SEVERITY.__getitem__, default=Status.OK)
+
+def overall_status(results: Iterable[CheckResult]) -> Status:
+    """Worst status among real verdicts. INFO results are context, not verdicts."""
+    return worst_status(r.status for r in results if r.status is not Status.INFO)

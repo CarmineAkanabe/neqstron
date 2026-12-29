@@ -7,7 +7,7 @@ import io
 from datetime import datetime
 from pathlib import Path
 
-from neqstron.core.models import CheckResult, Status, worst_status
+from neqstron.core.models import CheckResult, Status, worst_status, overall_status
 
 TAGS = {
     Status.INFO: "[INFO]",
@@ -48,8 +48,7 @@ def detect_format(path: Path) -> str:
     raise ValueError(f"Unsupported report format '{suffix or path.name}'. Use a .txt, .html or .csv file name.")
 
 def _overall(results: list[CheckResult]) -> Status:
-    # INFO results are context, not verdicts, so they don't count towards overall health
-    return worst_status(r.status for r in results if r.status is not Status.INFO)
+    return overall_status(results)
 
 
 def _machine(results: list[CheckResult]) -> str:

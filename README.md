@@ -15,7 +15,7 @@ Grab `neqstron.exe` from the [latest release](https://github.com/CarmineAkanabe/
 
 Neqstron is a small diagnostic tool of the kind an IT support technician reaches for when someone says "my computer is slow" or "the internet doesn't work". It collects information about a machine, runs a series of checks, and reports what it found along with a suggested next step.
 
-It is **strictly read-only**. It never deletes files, kills processes or changes configuration. It only observes and reports.
+It is read-only toward your system. It never deletes files, kills processes or changes configuration. Its only writes are its own reports and its own local history.
 
 > **Status:** v0.1.0 is released as a command-line tool and a standalone Windows executable. A web-based interface with charts and diagnostic history is planned; see the [roadmap](#roadmap).
 
@@ -109,7 +109,12 @@ python -m neqstron --json           # machine-readable output
 # save a report; the format follows the extension: .html, .txt or .csv
 python -m neqstron --report reports/file-name.html
 python -m neqstron --only health --report reports/file-name.txt
+
+python -m neqstron --save           # run all checks and save the run to local history
+python -m neqstron --history        # list recent saved runs
+python -m neqstron --trend memory.used_percent   # one metric over time (try: cpu.percent, disk.C:.used_percent)
 ```
+History is stored in %LOCALAPPDATA%\Neqstron\history.db and keeps the newest 1000 runs. The double-click guided mode saves each run automatically; on the command line it only saves with --save.
 
 The standalone executable takes the same options (`neqstron.exe --only network`). Started **without** arguments, for example by double-clicking it, it runs every check, saves an HTML report to `Neqstron reports` in your home folder, and opens it in your browser.
 
@@ -163,7 +168,7 @@ neqstron/
 - [x] Report generation (text, HTML, CSV)
 - [x] Continuous integration (tests on Windows and Linux)
 - [x] Windows executable release (v0.1.0)
-- [ ] Diagnostic history and trends (local SQLite)
+- [x] Diagnostic history and trends (local SQLite)
 - [ ] Web interface with charts and a light/dark theme
 
 ## Development

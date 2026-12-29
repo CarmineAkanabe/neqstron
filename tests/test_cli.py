@@ -42,3 +42,14 @@ def test_guided_run_saves_a_report_and_waits(monkeypatch, tmp_path, capsys):
     reports = list((tmp_path / "Neqstron reports").glob("neqstron-*.html"))
     assert len(reports) == 1
     assert "Report saved to" in capsys.readouterr().out
+
+def test_cli_save_then_history(capsys):
+    assert main(["--only", "system", "--save"]) == 0
+    capsys.readouterr()
+    assert main(["--history"]) == 0
+    assert "#1" in capsys.readouterr().out
+
+
+def test_cli_trend_with_no_data_fails_politely(capsys):
+    assert main(["--trend", "memory.used_percent"]) == 1
+    assert "No data" in capsys.readouterr().err
