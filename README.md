@@ -115,9 +115,11 @@ python -m neqstron --history        # list recent saved runs
 python -m neqstron --trend memory.used_percent   # one metric over time (try: cpu.percent, disk.C:.used_percent)
 python -m neqstron --check-updates  # check GitHub for a newer release
 python -m neqstron --download-update "$HOME/Downloads/neqstron.exe"  # download and verify; does not install
+python -m neqstron --api           # serve the local JSON API until Ctrl+C
 ```
 History is stored in %LOCALAPPDATA%\Neqstron\history.db and keeps the newest 1000 runs. The double-click guided mode saves each run automatically; on the command line it only saves with --save.
 The update check is explicit and requires an internet connection. Downloads are saved only to the path you provide and verified against the release's SHA-256 checksum; Neqstron never replaces the running executable.
+The API listens on a loopback address only. `POST /api/runs` runs diagnostics and saves the results to local history; `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/metrics`, and `GET /api/metrics/{key}` read them.
 
 The standalone executable takes the same options (`neqstron.exe --only network`). Started **without** arguments, for example by double-clicking it, it runs every check, saves an HTML report to `Neqstron reports` in your home folder, and opens it in your browser.
 
@@ -144,9 +146,11 @@ neqstron/
 │   ├── networking/     # layered network checks
 │   ├── platforms/      # OS-specific code: gateway, ping, services, event log
 │   ├── reporting/      # text, HTML and CSV reports
+│   ├── api.py          # loopback-only JSON API for runs and history
 │   ├── runner.py       # check groups shared by the interfaces
 │   └── cli.py          # command-line entry point and guided mode
-├── tools/              # PyInstaller entry point
+├── tools/              # PyInstaller entry points
+│   └── webview_spike.py # optional Windows pywebview smoke test
 ├── tests/
 ├── docs/
 └── screenshots/
@@ -187,6 +191,19 @@ To build the executable locally:
 ```bash
 pip install -r requirements-build.txt
 pyinstaller --onefile --name neqstron --paths src --copy-metadata neqstron tools/launcher.py
+```
+
+To try the Windows pywebview spike:
+
+```bash
+pip install -e ".[desktop]"
+python tools/webview_spike.py
+```
+
+The window displays the local API health response. To test freezing the spike, run:
+
+```bash
+pyinstaller --onefile --name neqstron-webview-spike --paths src --collect-all webview tools/webview_spike.py
 ```
 
 ## License

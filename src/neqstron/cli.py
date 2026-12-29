@@ -14,7 +14,7 @@ from contextlib import closing
 from neqstron.reporting.report import TAGS, detect_format, save_report
 from neqstron.core.models import CheckResult, Status
 from neqstron.networking import checks as network_checks
-from neqstron import history, runner, updates
+from neqstron import api, history, runner, updates
 
 
 _HISTORY_ERRORS = (OSError, sqlite3.Error, history.HistoryError)
@@ -158,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--save", action="store_true", help="save this run to the local history database")
     parser.add_argument("--history", action="store_true", help="list recent saved runs and exit")
     parser.add_argument("--trend", metavar="METRIC", help="show one saved metric over time and exit")
+    parser.add_argument("--api", action="store_true", help="serve the local JSON API on a loopback address")
     update_actions = parser.add_mutually_exclusive_group()
     update_actions.add_argument(
         "--check-updates", action="store_true", help="check GitHub for a newer Neqstron release and exit"
@@ -170,6 +171,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.history or args.trend:
         return _show_history(args.trend)
+    if args.api:
+        api.serve()
+        return 0
     if args.check_updates or args.download_update:
         try:
             info = updates.check_for_updates()
