@@ -116,7 +116,7 @@ neqstron/
 - [x] Command-line interface with JSON output
 - [x] System health checks: disk space, RAM and CPU pressure, top resource-heavy processes
 - [x] Service and event-log inspection
-- [x] Report generation (text, HTML, CSV)
+- [ ] Report generation (text, HTML, CSV)
 - [ ] Diagnostic history and trends (local SQLite)
 - [ ] Desktop interface (tkinter)
 - [ ] Windows executable release (PyInstaller)

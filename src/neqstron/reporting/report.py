@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import html
 import platform
+import csv
+import io
 from datetime import datetime
 from pathlib import Path
 
@@ -41,8 +43,9 @@ def detect_format(path: Path) -> str:
         return "html"
     if suffix == ".txt":
         return "text"
-    raise ValueError(f"Unsupported report format '{suffix or path.name}'. Use a .txt or .html file name.")
-
+    if suffix == ".csv":
+        return "csv"
+    raise ValueError(f"Unsupported report format '{suffix or path.name}'. Use a .txt, .html or .csv file name.")
 
 def _overall(results: list[CheckResult]) -> Status:
     # INFO results are context, not verdicts, so they don't count towards overall health
@@ -168,10 +171,39 @@ def render_html(results: list[CheckResult], generated_at: datetime | None = None
 </html>
 """
 
+CSV_COLUMNS = ["timestamp", "machine", "status", "check", "summary", "suggestion"]
+
+
+def _csv_safe(value: str) -> str:
+    # spreadsheets run cells starting with = + - @ as formulas, and these values come
+    # from the machine being inspected, so defuse them
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
+def render_csv(results: list[CheckResult], generated_at: datetime | None = None) -> str:
+    generated_at = generated_at or datetime.now()
+    stamp = f"{generated_at:%Y-%m-%d %H:%M:%S}"
+    machine = _csv_safe(_machine(results))
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(CSV_COLUMNS)
+    for r in results:
+        writer.writerow(
+            [stamp, machine, r.status.value, _csv_safe(r.name), _csv_safe(r.summary), _csv_safe(r.suggestion or "")]
+        )
+    return buffer.getvalue()
 
 def save_report(results: list[CheckResult], path: Path, generated_at: datetime | None = None) -> Path:
     path = Path(path)
-    content = render_html(results, generated_at) if detect_format(path) == "html" else render_text(results, generated_at)
+    fmt = detect_format(path)
+    if fmt == "html":
+        content = render_html(results, generated_at)
+    elif fmt == "csv":
+        content = render_csv(results, generated_at)
+    else:
+        content = render_text(results, generated_at)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    # utf-8-sig writes a BOM so Excel reads non-ASCII text correctly; newline="" keeps csv's own line endings
+    is_csv = fmt == "csv"
+    path.write_text(content, encoding="utf-8-sig" if is_csv else "utf-8", newline="" if is_csv else None)
     return path

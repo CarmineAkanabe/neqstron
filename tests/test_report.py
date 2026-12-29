@@ -2,6 +2,9 @@ from datetime import datetime
 
 import pytest
 
+import csv
+import io
+
 from neqstron.cli import main
 from neqstron.core.models import CheckResult, Status
 from neqstron.reporting import report
@@ -68,3 +71,22 @@ def test_cli_report_flag(tmp_path):
 def test_cli_rejects_bad_report_extension_before_running_checks():
     with pytest.raises(SystemExit):
         main(["--report", "run.pdf"])
+
+def test_csv_has_header_and_one_row_per_check():
+    rows = list(csv.reader(io.StringIO(report.render_csv(_results(), NOW))))
+    assert rows[0] == ["timestamp", "machine", "status", "check", "summary", "suggestion"]
+    assert len(rows) == 1 + len(_results())
+    assert rows[1][2] == "critical"
+    assert rows[1][5] == "Free up space."
+
+
+def test_csv_neutralises_formula_injection():
+    results = [CheckResult(name='=HYPERLINK("http://x")', status=Status.INFO, summary="@cmd")]
+    rows = list(csv.reader(io.StringIO(report.render_csv(results, NOW))))
+    assert rows[1][3].startswith("'=")
+    assert rows[1][4].startswith("'@")
+
+
+def test_save_csv_file(tmp_path):
+    saved = report.save_report(_results(), tmp_path / "run.csv", NOW)
+    assert saved.read_text(encoding="utf-8-sig").startswith("timestamp,machine,")

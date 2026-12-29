@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
         "--only", choices=["system", "network", "health"], help="run only one group of checks"
     )
     parser.add_argument(
-        "--report", metavar="PATH", help="also save a report; format follows the extension (.txt or .html)"
+        "--report", metavar="PATH", help="also save a report; format follows the extension (.txt, .html or .csv)"
     )
     args = parser.parse_args(argv)
 
