@@ -43,6 +43,15 @@ def test_guided_run_saves_a_report_and_waits(monkeypatch, tmp_path, capsys):
     assert len(reports) == 1
     assert "Report saved to" in capsys.readouterr().out
 
+
+def test_frozen_guided_launch_opens_desktop_app(monkeypatch):
+    from neqstron import desktop
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(desktop, "launch", lambda: 0)
+
+    assert main([]) == 0
+
 def test_cli_save_then_history(capsys):
     assert main(["--only", "system", "--save"]) == 0
     capsys.readouterr()

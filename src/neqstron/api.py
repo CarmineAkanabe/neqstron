@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import mimetypes
 import sqlite3
 import sys
 from collections.abc import Callable
 from contextlib import closing
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from neqstron import history, runner
@@ -72,6 +74,41 @@ class _Handler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.OK, body)
 
+    def _serve_frontend(self, request_path: str) -> None:
+        web_root = getattr(self.server, "web_root", None)
+        if web_root is None or not Path(web_root).is_dir():
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "frontend build is not available"})
+            return
+
+        root = Path(web_root).resolve()
+        relative = unquote(request_path).lstrip("/") or "index.html"
+        requested = (root / relative).resolve()
+        if not requested.is_relative_to(root):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            return
+        if not requested.is_file():
+            if Path(relative).suffix:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+                return
+            requested = root / "index.html"
+        if not requested.is_file():
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "frontend build is not available"})
+            return
+
+        try:
+            content = requested.read_bytes()
+        except OSError as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"Could not read frontend asset: {exc}"})
+            return
+        content_type = mimetypes.guess_type(requested.name)[0] or "application/octet-stream"
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-cache" if requested.name == "index.html" else "public, max-age=31536000, immutable")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(content)
+
     def do_GET(self) -> None:
         if not self._request_is_local():
             self._send_json(HTTPStatus.FORBIDDEN, {"error": "requests must come from the local API origin"})
@@ -123,7 +160,10 @@ class _Handler(BaseHTTPRequestHandler):
             self._history_response(lambda conn: {"key": key, "series": history.metric_series(conn, key, limit)})
             return
 
-        self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+        if request.path.startswith("/api/"):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            return
+        self._serve_frontend(request.path)
 
     def do_POST(self) -> None:
         if not self._request_is_local():
@@ -157,18 +197,29 @@ class _Handler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.CREATED, run)
 
 
-def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
+def create_server(
+    host: str = "127.0.0.1", port: int = 0, web_root: Path | None = None
+) -> ThreadingHTTPServer:
     try:
         is_loopback = ipaddress.ip_address(host).is_loopback
     except ValueError as exc:
         raise ValueError("The API host must be a loopback IP address.") from exc
     if not is_loopback:
         raise ValueError("The API may only listen on a loopback IP address.")
-    return ThreadingHTTPServer((host, port), _Handler)
+    server = ThreadingHTTPServer((host, port), _Handler)
+    server.web_root = web_root
+    return server
 
 
-def serve(host: str = "127.0.0.1", port: int = 0) -> None:
-    server = create_server(host, port)
+def frontend_dist_path() -> Path:
+    bundle_root = getattr(sys, "_MEIPASS", None)
+    if bundle_root:
+        return Path(bundle_root) / "frontend" / "dist"
+    return Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
+    server = create_server(host, port, frontend_dist_path())
     address, actual_port = server.server_address[:2]
     display_host = f"[{address}]" if ":" in address else address
     print(f"Neqstron API listening at http://{display_host}:{actual_port}")

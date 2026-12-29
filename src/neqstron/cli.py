@@ -143,7 +143,9 @@ def _show_history(trend_key: str | None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     if _is_guided_launch(argv):
-        return _guided_run()
+        from neqstron.desktop import launch
+
+        return launch()
     parser = argparse.ArgumentParser(
         prog="neqstron",
         description="Read-only system diagnostics utility.",
@@ -159,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--history", action="store_true", help="list recent saved runs and exit")
     parser.add_argument("--trend", metavar="METRIC", help="show one saved metric over time and exit")
     parser.add_argument("--api", action="store_true", help="serve the local JSON API on a loopback address")
+    parser.add_argument("--api-port", type=int, default=8765, help="local API port when using --api (default: 8765)")
     update_actions = parser.add_mutually_exclusive_group()
     update_actions.add_argument(
         "--check-updates", action="store_true", help="check GitHub for a newer Neqstron release and exit"
@@ -172,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.history or args.trend:
         return _show_history(args.trend)
     if args.api:
-        api.serve()
+        api.serve(port=args.api_port)
         return 0
     if args.check_updates or args.download_update:
         try:

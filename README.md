@@ -17,7 +17,7 @@ Neqstron is a small diagnostic tool of the kind an IT support technician reaches
 
 It is read-only toward your system. It never deletes files, kills processes or changes configuration. Its only writes are its own reports and its own local history.
 
-> **Status:** v0.1.0 is released as a command-line tool and a standalone Windows executable. A web-based interface with charts and diagnostic history is planned; see the [roadmap](#roadmap).
+> **Status:** Neqstron includes a local Vue desktop interface, diagnostic history and trends, and a standalone Windows executable. The interface runs entirely on-device and uses the same read-only diagnostics as the command line.
 
 ## What it does today
 
@@ -57,6 +57,10 @@ Every check returns a status (`INFO`, `OK`, `WARNING`, `CRITICAL`, `ERROR`), a o
 ### Reports
 
 Save the results as a plain-text report for a support ticket, a self-contained HTML report, or a CSV file (one row per check, with timestamp and machine name). The format follows the file extension. All values that come from the inspected machine are escaped, so a hostile process name cannot inject markup or spreadsheet formulas into a report.
+
+### Desktop interface
+
+The Windows executable opens a native dashboard when double-clicked. It provides focused or full diagnostic runs, an expandable view of check results, local run history, metric trends, and light and dark themes. History remains in the local Neqstron database; there is no account or cloud sync.
 
 ## Example output
 
@@ -115,13 +119,13 @@ python -m neqstron --history        # list recent saved runs
 python -m neqstron --trend memory.used_percent   # one metric over time (try: cpu.percent, disk.C:.used_percent)
 python -m neqstron --check-updates  # check GitHub for a newer release
 python -m neqstron --download-update "$HOME/Downloads/neqstron.exe"  # download and verify; does not install
-python -m neqstron --api           # serve the local JSON API until Ctrl+C
+python -m neqstron --api           # serve the local API and a built frontend until Ctrl+C
 ```
 History is stored in %LOCALAPPDATA%\Neqstron\history.db and keeps the newest 1000 runs. The double-click guided mode saves each run automatically; on the command line it only saves with --save.
 The update check is explicit and requires an internet connection. Downloads are saved only to the path you provide and verified against the release's SHA-256 checksum; Neqstron never replaces the running executable.
-The API listens on a loopback address only. `POST /api/runs` runs diagnostics and saves the results to local history; `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/metrics`, and `GET /api/metrics/{key}` read them.
+The API listens on a loopback address only. `--api-port` changes its port (default `8765`). `POST /api/runs` runs diagnostics and saves the results to local history; `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/metrics`, and `GET /api/metrics/{key}` read them. When a frontend build is present, the API also serves it for production use.
 
-The standalone executable takes the same options (`neqstron.exe --only network`). Started **without** arguments, for example by double-clicking it, it runs every check, saves an HTML report to `Neqstron reports` in your home folder, and opens it in your browser.
+The standalone executable takes the same CLI options (`neqstron.exe --only network`). Started **without** arguments, for example by double-clicking it, it opens the desktop interface. To run CLI diagnostics and save a report, use `neqstron.exe --save --report reports/diagnostics.html` from a terminal.
 
 **Exit codes:** `0` if nothing is critical, `1` if any check is `CRITICAL` or `ERROR`, so it can be used in scripts.
 
@@ -147,8 +151,10 @@ neqstron/
 │   ├── platforms/      # OS-specific code: gateway, ping, services, event log
 │   ├── reporting/      # text, HTML and CSV reports
 │   ├── api.py          # loopback-only JSON API for runs and history
+│   ├── desktop.py      # native webview launcher for the built interface
 │   ├── runner.py       # check groups shared by the interfaces
-│   └── cli.py          # command-line entry point and guided mode
+│   └── cli.py          # command-line entry point
+├── frontend/           # Vue, TypeScript, Vite and Tailwind desktop UI
 ├── tools/              # PyInstaller entry points
 │   └── webview_spike.py # optional Windows pywebview smoke test
 ├── tests/
@@ -176,7 +182,7 @@ neqstron/
 - [x] Continuous integration (tests on Windows and Linux)
 - [x] Windows executable release (v0.1.0)
 - [x] Diagnostic history and trends (local SQLite)
-- [ ] Web interface with charts and a light/dark theme
+- [x] Desktop interface with charts and a light/dark theme
 
 ## Development
 
@@ -186,11 +192,35 @@ pip install -e .
 pytest -v
 ```
 
+For frontend development, start the API and Vite in separate terminals. The Vite proxy forwards API requests to the loopback server:
+
+```bash
+# Terminal 1, repository root
+python -m neqstron --api
+
+# Terminal 2
+cd frontend
+npm ci
+npm run dev
+```
+
+Run the frontend checks and production build from `frontend/`:
+
+```bash
+npm test
+npm run build
+```
+
 To build the executable locally:
 
 ```bash
+cd frontend
+npm ci
+npm run build
+cd ..
 pip install -r requirements-build.txt
-pyinstaller --onefile --name neqstron --paths src --copy-metadata neqstron tools/launcher.py
+pip install -e ".[desktop]"
+pyinstaller --onefile --name neqstron --paths src --copy-metadata neqstron --collect-all webview --add-data "frontend/dist;frontend/dist" tools/launcher.py
 ```
 
 To try the Windows pywebview spike:

@@ -8,3 +8,5 @@ dist/
 *.egg-info/
 reports/
 claude-thoughts.md
+docs/vue-frontend-architecture-v2.md
+docs/vue-frontend-architecture.md

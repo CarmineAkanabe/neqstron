@@ -77,6 +77,31 @@ def test_api_returns_not_found_for_missing_run(api_server):
     assert exc_info.value.code == 404
 
 
+def test_api_serves_frontend_assets_and_history_route(tmp_path):
+    web_root = tmp_path / "dist"
+    assets = web_root / "assets"
+    assets.mkdir(parents=True)
+    (web_root / "index.html").write_text("<main>Neqstron</main>", encoding="utf-8")
+    (assets / "app.js").write_text("console.log('ready')", encoding="utf-8")
+    server = api.create_server(web_root=web_root)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        with urllib.request.urlopen(f"{base_url}/") as response:
+            assert response.headers["Content-Type"].startswith("text/html")
+            assert response.read().decode() == "<main>Neqstron</main>"
+        with urllib.request.urlopen(f"{base_url}/runs/42") as response:
+            assert response.read().decode() == "<main>Neqstron</main>"
+        with urllib.request.urlopen(f"{base_url}/assets/app.js") as response:
+            assert response.headers["Content-Type"].startswith(("text/javascript", "application/javascript"))
+            assert "ready" in response.read().decode()
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
 def test_api_binds_only_to_loopback():
     with pytest.raises(ValueError, match="loopback"):
         api.create_server(host="0.0.0.0")
@@ -84,7 +109,7 @@ def test_api_binds_only_to_loopback():
 
 def test_cli_api_option_starts_server(monkeypatch):
     started = []
-    monkeypatch.setattr(api, "serve", lambda: started.append(True))
+    monkeypatch.setattr(api, "serve", lambda **options: started.append(options))
 
     assert main(["--api"]) == 0
-    assert started == [True]
+    assert started == [{"port": 8765}]
